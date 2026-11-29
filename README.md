@@ -31,27 +31,142 @@ plain-language verdict.
 
 ![Pipeline](figures/pipeline.png)
 
-1. **Region router** (EfficientNet-B0): arm, leg or shoulder.
-2. **Abnormality classifier** (EfficientNet-B0) with a multi-layer LayerCAM heatmap.
-3. **Fracture detector** (YOLO11s, 1024 px): a box per fracture.
-4. **U-Net** (ResNet34 encoder): a fracture score for every pixel, so each fracture gets its own hot spot.
-5. **Second look**: the detector re-checks 2×2 and 3×3 zoomed tiles and a zoomed crop around every U-Net hot spot without a box;
-   the boxes are merged.
+1. **Region router** (EfficientNet-B0): says whether the X-ray shows an arm, a leg or a shoulder.
+2. **Abnormality classifier** (EfficientNet-B0): gives a fracture/abnormality score and a LayerCAM heatmap.
+3. **Fracture detector** (YOLO11s, 1024 px input, 3 grids of 8, 16 and 32-pixel cells): draws a box around each fracture.
+4. **U-Net** (ResNet34 encoder): gives a fracture score for every pixel, so each fracture gets its own hot spot.
+5. **Second look**: the detector re-checks zoomed tiles (the "pyramid") and a zoomed crop around every U-Net hot spot that
+   has no box yet. All boxes are merged (non-maximum suppression at IoU 0.6, and a box lying 70% inside a stronger one is dropped).
+6. **Verdict**: a box with confidence ≥ 0.5 gives *Fracture likely*; any box, or a classifier score ≥ 0.615, gives
+   *Possible subtle fracture: needs review*; otherwise *No fracture found*.
 
-Data: six public datasets (MURA, FracAtlas, a Kaggle fracture-box set, BoneFract, HBFMID, Human Bone Fractures). A duplicate check
-found 6,883 copy pairs between and within the datasets; after removing repeats, 44,422 X-rays were split by patient into
-train / validation / test, and 98 FracAtlas shoulder X-rays were held out as an unseen-hospital test.
+## Data
+
+### Datasets and total size
+
+We combined six public datasets and kept only arm, leg and shoulder X-rays (wrist, hand, foot and hip are out of scope).
+All **46,376** in-scope images were checked for duplicates; **44,422** X-rays remain.
+
+| Dataset | Images used | Body parts | Labels | Used for |
+|---|---|---|---|---|
+| MURA v1.1 (Stanford) | 17,606 | elbow, forearm, humerus, shoulder | abnormal / normal per study | router, classifier |
+| FracAtlas | 2,195 | leg; shoulder held out | boxes and fracture outlines | all models; shoulder = unseen-hospital test |
+| Kaggle bone-fracture detection (Roboflow export) | 1,029 | arm, shoulder | boxes | all models |
+| BoneFract (Pakistan) | 22,056 | arm, thigh, lower leg | fracture / normal | router, classifier |
+| HBFMID | 1,536 | mixed, ~20% MRI, body part not labelled | boxes | training only |
+| Human Bone Fractures | 0 of 1,536 | same images as HBFMID | boxes | dropped by the duplicate check |
+| **Total** | **44,422** | | | |
+
+### How we processed the data
+
+- **One clean image list.** Every dataset was read into one table (path, body region, label, source, patient/study group,
+  split, box file). Unreadable or cut-off files were skipped (30 in FracAtlas), and 25,875 BoneFract images of out-of-scope
+  body parts were left out. HBFMID's "Healthy" boxes mark a normal X-ray.
+- **Labels.** MURA labels a whole study "abnormal", which also covers implants and arthritis, so for arm and shoulder the
+  classifier learns "abnormal" rather than strictly "fracture". The detector learns only from fracture boxes. The U-Net learns
+  from FracAtlas fracture outlines (922 fractures in 717 X-rays) and from boxes drawn as ellipses.
+- **Image pre-processing.** Grayscale, CLAHE contrast enhancement (clip 2.0, 8×8 tiles), then padding to a square instead of
+  squashing, because squashing changes how thin cracks look. 512 px for the router, classifier and U-Net; 1024 px for the detector.
+- **Augmentation.** Flips, ±12° rotation, 0.9–1.1 scaling and brightness/contrast changes; for the detector, brightness ±30%,
+  ±10° rotation, flips and 50% mosaic, and no colour changes because X-rays are grayscale.
+
+### Duplicate check
+
+Public fracture datasets often re-publish each other's X-rays, resized, flipped, turned a few degrees or made brighter.
+A copy in both the training and the test set would make the test score look better than it is, so every image was compared
+with every other image (notebook section 4b):
+
+1. **Coarse search.** Each image is shrunk to a blurred 16×16 thumbnail; the 16 most similar images (over 4 flips) become candidates.
+2. **Fine score.** The candidates are compared as 64×64 thumbnails over 4 flips and 9 rotations (−6° to +6°).
+3. **Detail check.** Borderline pairs are aligned (ECC) and compared on fine bone texture, which tells two exposures of the same
+   X-ray apart from two similar-looking knees.
+
+A pair counts as a copy when the fine score is ≥ 0.995, or ≥ 0.985 with a detail score ≥ 0.85. The check found **6,883 copy
+pairs**: 6,186 between HBFMID and Human Bone Fractures, 618 between the Kaggle set and MURA, 44 inside FracAtlas, 16 inside
+HBFMID and 19 inside Human Bone Fractures. Copies were joined into groups (699 groups, the largest with 23 images) so that they
+always land in the same split, and repeats across datasets were dropped: 418 MURA images and all 1,536 Human Bone Fractures
+images.
+
+### Train / validation / test split
+
+| Region | Train | Validation | Test | Unseen hospital | Abnormal share (test) |
+|---|---:|---:|---:|---:|---:|
+| Arm (MURA, BoneFract, Kaggle) | 11,722 | 1,688 | 1,673 | – | 40% |
+| Leg (BoneFract, FracAtlas) | 14,655 | 1,949 | 1,952 | – | 38% |
+| Shoulder (MURA, Kaggle) | 7,352 | 1,190 | 607 | 98 (FracAtlas) | 51% (unseen: 10%) |
+| Unknown region (HBFMID) | 1,536 | – | – | – | – |
+| **Total (44,422)** | **35,265** | **4,827** | **4,232** | **98** | 41% |
+
+The detector uses the X-rays that have fracture boxes plus normal X-rays: 3,952 for training (1,406 of them normal), 365 for
+validation and 345 for testing (74 fracture X-rays with 90 fractures, 13 of them with two or more, and 271 normal leg X-rays).
+`results/manifest.csv` lists the split of every image.
+
+### How we verified the split and the results
+
+- **Patient-level split.** Images were grouped by patient or study and split with `StratifiedGroupKFold` (about 80/10/10),
+  keeping each dataset's official split where it had one, so no patient appears in two splits.
+- **Leak check.** After splitting, a final check moved 64 copies and 678 images of patients that still sat in two splits.
+- **Unseen-hospital test.** All 98 FracAtlas shoulder X-rays were kept out of training to test a hospital the models never saw.
+  HBFMID (body part unknown, some MRI) was used for training only.
+- **Cut-offs on validation only.** Every cut-off (classifier 0.615, detector 0.05, zoomed tiles 0.5, U-Net hot spot 0.3) was
+  chosen on validation data, allowing at most 10% of normal validation X-rays to be flagged, and then applied once to the test set.
+- **Re-run check.** We re-ran the final models on CPU on the 35 FracAtlas leg test X-rays with fractures: 35 of 45 fractures
+  found (0.778), the same as the Colab result for legs (`results/cpu_rerun_fracatlas_test.csv`).
+- **Functional tests.** `tests/test_api.py` checks the running app with valid, empty and invalid inputs
+  (`results/functional_tests.json`).
+
+## Heatmaps: how we use them
+
+- **LayerCAM heatmap (classifier).** We combine LayerCAM maps from four stages of the EfficientNet (1/4, 1/8, 1/16 and 1/32 of
+  the input size) and gate them with the deepest, most fracture-specific map, giving a 128×128 heatmap for a 512 px input.
+  It shows where the classifier looked. Because one fracture is enough for the classifier's decision, it usually lights up
+  only one place. In the *guided* second look, its hottest areas (together with detector boxes too weak to report) choose
+  where to zoom in.
+- **U-Net heatmap (fracture map).** The U-Net is trained to mark every fracture pixel (loss: pixel-wise cross-entropy with
+  fracture pixels weighted ×10, plus Dice), so it gives **one hot spot per fracture**, including a second or third one.
+  The map is averaged with a mirrored copy and mapped back to the original image size. Each connected area above 0.15 is a
+  hot spot: if no box covers it, the detector re-checks a zoomed crop around it, and a hot spot above 0.3 is kept as a box
+  itself. This is the *U-Net search*. The app shows the U-Net heatmap with a white box around each hot spot. Validation Dice: 0.423.
 
 ## Results (test set, cut-offs chosen on validation data)
 
 | Model / search | Result |
 |---|---|
 | Region router | accuracy 0.980 on 4,232 X-rays |
-| Abnormality classifier | AUC 0.933, sensitivity 0.809, specificity 0.916 |
-| Fracture detector | mAP50 0.270, mAP50-95 0.082 |
+| Abnormality classifier | AUC 0.933, sensitivity 0.809, specificity 0.916 (legs 0.952, arms 0.928, shoulders 0.870 AUC) |
+| Fracture detector | mAP50 0.270, mAP50-95 0.082, precision 0.500, recall 0.233 |
 | Detector alone | 66.7% of fractures found, 3.3% of normal X-rays flagged |
 | **Full search (detector + pyramid + U-Net search)** | **77.8% of fractures found**, all found in 61.5% of X-rays with 2+ fractures, 13.7% of normal X-rays flagged |
 | Unseen hospital (98 shoulder X-rays) | router 0.010 (calls them "arm"), classifier AUC 0.636, full search found 6 of 10 fractures |
+
+### What the second look added, and what it did not
+
+| Search (test set: 74 fracture X-rays, 90 fractures, 271 normal) | Fractures found | All found in 2+ fracture X-rays (13) | Wrong boxes per X-ray | Normal X-rays flagged | Detector runs |
+|---|---:|---:|---:|---:|---:|
+| Detector only | 0.667 | 0.538 | 0.194 | 0.033 | 1 |
+| Detector + pyramid | 0.667 | 0.538 | 0.235 | 0.077 | 14 |
+| U-Net only | 0.522 | 0.000 | 0.107 | 0.044 | 0 |
+| **Detector + pyramid + U-Net search** | **0.778** | **0.615** | 0.359 | 0.137 | 14.1 |
+
+**The pyramid tiles added nothing.** Re-running the detector on 2×2 and 3×3 zoomed tiles found no extra fractures on the test
+set (0.667 before and after), yet it more than doubled the normal X-rays flagged (3.3% to 7.7%) and needs 14 detector runs
+per X-ray instead of one. Likely reasons: the detector was trained on whole X-rays, so zoomed tiles look unlike its training
+images, and the tile cut-off of 0.5, chosen on validation to keep false alarms down, leaves few tile boxes. **The U-Net search
+made the difference**: it raised the share of fractures found from 0.667 to 0.778 (arm 0.607 to 0.786, leg 0.733 to 0.778,
+shoulder 0.588 to 0.765) and found more fractures than the detector alone in 9 test X-rays.
+
+**How we plan to improve it**
+
+1. Add a **"detector + U-Net search" mode without the pyramid**: it should keep the gain with about 14 times fewer detector
+   runs (about 1 s instead of 10 s per X-ray on a CPU) and fewer false alarms.
+2. **Train the detector on zoomed crops** as well as whole X-rays, so the second look sees images like its training data; try
+   a larger detector (YOLO11m), a fourth, finer 4-pixel grid for hairline cracks (`DET_GRIDS=4`) and longer training.
+3. **Cut false alarms** (13.7% of normal X-rays now) by asking two models to agree, for example a detector box that also lies
+   on a U-Net hot spot, and by choosing cut-offs per body region.
+4. **Test more fairly**: add normal arm and shoulder X-rays to the detector test (today's normals are all legs) and collect more
+   X-rays with several fractures (only 13 in the test set).
+5. **Generalise to new hospitals**: add Indian X-rays, retrain the router so it stops calling unfamiliar shoulder views
+   "arm", and add a check that rejects uploads that are not X-rays.
 
 ## Run the web app on your computer
 
