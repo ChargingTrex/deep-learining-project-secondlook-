@@ -21,7 +21,7 @@ plain-language verdict.
 |---|---|
 | `notebooks/SecondLook_Final.ipynb` | **Final notebook**: all 17 steps, from downloading the data to the web demo, with the outputs of our final Colab run (T4 GPU), plus a results summary (section 18) |
 | `report/SecondLook_Project_Report.docx` / `.pdf` | Project report (course template) |
-| `presentation/SecondLook_Presentation.pdf` / `.pptx` | Project presentation, 12 slides (the PowerPoint file holds each slide as a picture) |
+| `presentation/SecondLook_Presentation.pdf` / `.pptx` | Project presentation, 13 slides (the PowerPoint file holds each slide as a picture) |
 | `app/app.py` | Web app (Gradio), built from notebook sections 1, 2, 6, 6b, 14 and 15 |
 | `models/` | Trained models: `router.pt`, `classifier.pt` (EfficientNet-B0), `detector.pt` (YOLO11s), `unet.pt` (U-Net, ResNet34 encoder), `thresholds.json` (cut-offs chosen on validation data) |
 | `results/` | `manifest.csv` (split of all 44,422 images), detector training curves and metrics, CPU re-run on FracAtlas test X-rays, functional test results, timings |
