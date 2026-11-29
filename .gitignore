@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.gradio/
+data/
+runs/
+yolo/
+*.zip
+.DS_Store

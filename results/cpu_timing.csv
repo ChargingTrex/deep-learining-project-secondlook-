@@ -1,0 +1,15 @@
+file,label,look,secs,det_runs,verdict,region,prob,boxes,spots,used
+IMG0002578.jpg,1,pyramid,12.23,14,"4 possible fractures, at least one likely",leg,0.999,4,0,pyramid+unet
+IMG0002578.jpg,1,none,2.97,1,"3 possible fractures, at least one likely",leg,0.999,3,0,unet
+IMG0002946.jpg,1,pyramid,11.31,15,Possible subtle fracture: needs review,leg,0.616,1,1,pyramid+unet
+IMG0002946.jpg,1,none,3.78,2,Possible subtle fracture: needs review,leg,0.616,1,1,unet
+IMG0002347.jpg,1,pyramid,10.66,14,No fracture found,leg,0.09,0,0,pyramid+unet
+IMG0002347.jpg,1,none,2.87,1,No fracture found,leg,0.09,0,0,unet
+IMG0003589.jpg,1,pyramid,10.06,14,Possible subtle fracture: needs review,leg,0.997,1,1,pyramid+unet
+IMG0003589.jpg,1,none,2.41,1,Possible subtle fracture: needs review,leg,0.997,1,1,unet
+IMG0003037.jpg,0,pyramid,10.4,14,No fracture found,leg,0.068,0,0,pyramid+unet
+IMG0003037.jpg,0,none,2.66,1,No fracture found,leg,0.068,0,0,unet
+IMG0000966.jpg,0,pyramid,9.85,14,No fracture found,leg,0.3,0,0,pyramid+unet
+IMG0000966.jpg,0,none,2.7,1,No fracture found,leg,0.3,0,0,unet
+IMG0003316.jpg,0,pyramid,9.94,14,No fracture found,leg,0.111,0,0,pyramid+unet
+IMG0003316.jpg,0,none,3.14,1,No fracture found,leg,0.111,0,0,unet

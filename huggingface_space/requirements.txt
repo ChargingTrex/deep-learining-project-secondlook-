@@ -1,0 +1,12 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+ultralytics>=8.3.0
+opencv-python-headless
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+pyyaml
+requests

@@ -1,0 +1,15 @@
+# SecondLook web app and notebook (tested with Python 3.13, torch 2.14-2.15, ultralytics 8.4, gradio 6.32)
+torch>=2.4
+torchvision>=0.19
+ultralytics>=8.3.0
+gradio>=6.0
+gradio_client
+opencv-python-headless>=4.8
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+pyyaml
+requests
+kagglehub

@@ -1,0 +1,76 @@
+name,label,n_true,n_found,n_false,flagged,verdict,prob,region,secs,det_runs
+IMG0000466,1,2,2,0,True,Possible subtle fracture: needs review,0.999,leg,9.64,14
+IMG0000472,1,1,0,0,True,Possible subtle fracture: needs review,0.931,leg,8.83,14
+IMG0002345,1,3,3,2,True,Possible subtle fracture: needs review,0.997,leg,9.95,14
+IMG0002347,1,1,0,0,False,No fracture found,0.09,leg,9.94,14
+IMG0002383,1,1,1,0,True,Fracture likely,0.979,leg,10.39,14
+IMG0002400,1,1,1,2,True,Possible subtle fracture: needs review,0.999,leg,9.63,14
+IMG0002406,1,1,1,0,True,Fracture likely,0.995,leg,9.76,14
+IMG0002407,1,1,1,1,True,Possible subtle fracture: needs review,0.272,leg,9.62,14
+IMG0002438,1,1,0,0,False,No fracture found,0.033,leg,9.76,14
+IMG0002454,1,2,2,0,True,"2 possible fractures, at least one likely",1.0,leg,10.32,14
+IMG0002472,1,1,1,0,True,Fracture likely,1.0,leg,10.42,14
+IMG0002489,1,1,1,1,True,Possible subtle fracture: needs review,0.998,leg,9.44,14
+IMG0002506,1,2,1,0,True,Possible subtle fracture: needs review,0.997,leg,9.21,14
+IMG0002521,1,2,1,0,True,Fracture likely,1.0,leg,9.23,14
+IMG0002578,1,2,2,2,True,"4 possible fractures, at least one likely",0.999,leg,9.59,14
+IMG0002591,1,4,4,0,True,"4 possible fractures, at least one likely",1.0,leg,9.56,14
+IMG0002651,1,1,0,0,False,No fracture found,0.091,leg,9.53,14
+IMG0002704,1,1,0,0,False,No fracture found,0.092,leg,9.35,14
+IMG0002846,1,1,1,0,True,Fracture likely,1.0,leg,9.71,14
+IMG0002946,1,1,1,0,True,Possible subtle fracture: needs review,0.616,leg,10.16,15
+IMG0003146,1,1,1,1,True,"2 possible fractures, at least one likely",0.998,leg,9.7,14
+IMG0003183,1,1,1,1,True,Possible subtle fracture: needs review,0.96,leg,9.33,14
+IMG0003184,1,1,0,0,False,No fracture found,0.035,leg,9.66,14
+IMG0003297,1,1,1,1,True,Possible subtle fracture: needs review,0.296,leg,10.62,16
+IMG0003332,1,1,0,0,False,No fracture found,0.193,leg,9.98,15
+IMG0003339,1,1,1,1,True,Possible subtle fracture: needs review,1.0,leg,9.74,14
+IMG0003458,1,1,1,0,True,Fracture likely,0.999,leg,9.29,14
+IMG0003459,1,1,1,1,True,Possible subtle fracture: needs review,0.991,leg,9.47,14
+IMG0003523,1,1,1,0,True,Fracture likely,0.989,leg,10.87,14
+IMG0003589,1,1,1,0,True,Possible subtle fracture: needs review,0.997,leg,9.68,14
+IMG0003626,1,1,1,0,True,Possible subtle fracture: needs review,0.042,leg,10.14,14
+IMG0003703,1,1,1,1,True,"2 possible fractures, at least one likely",0.998,leg,10.14,14
+IMG0003924,1,1,1,5,True,"6 possible fractures, at least one likely",0.989,leg,10.28,15
+IMG0004209,1,1,1,0,True,Fracture likely,1.0,leg,10.15,14
+IMG0004267,1,1,0,1,True,Possible subtle fracture: needs review,0.616,leg,10.6,15
+IMG0000753,0,0,0,1,True,Possible subtle fracture: needs review,0.001,leg,9.58,14
+IMG0001698,0,0,0,0,False,No fracture found,0.246,leg,9.31,14
+IMG0003194,0,0,0,0,False,No fracture found,0.141,leg,9.06,14
+IMG0001625,0,0,0,0,False,No fracture found,0.005,leg,9.93,14
+IMG0003745,0,0,0,0,False,No fracture found,0.157,leg,9.92,14
+IMG0002676,0,0,0,0,False,No fracture found,0.137,leg,9.9,14
+IMG0001481,0,0,0,0,False,No fracture found,0.001,leg,9.62,14
+IMG0002636,0,0,0,0,True,Possible subtle fracture: needs review,0.952,leg,9.63,14
+IMG0003801,0,0,0,0,False,No fracture found,0.191,leg,9.02,14
+IMG0000173,0,0,0,0,False,No fracture found,0.016,leg,10.29,14
+IMG0002983,0,0,0,0,False,No fracture found,0.002,leg,9.9,14
+IMG0002901,0,0,0,0,False,No fracture found,0.002,leg,10.05,14
+IMG0001535,0,0,0,0,False,No fracture found,0.0,leg,10.14,14
+IMG0002188,0,0,0,0,False,No fracture found,0.01,leg,10.2,14
+IMG0000085,0,0,0,0,False,No fracture found,0.1,leg,9.83,14
+IMG0003340,0,0,0,0,False,No fracture found,0.001,leg,11.04,14
+IMG0000570,0,0,0,0,False,No fracture found,0.009,leg,10.26,14
+IMG0002813,0,0,0,0,False,No fracture found,0.001,leg,11.09,14
+IMG0000722,0,0,0,0,False,No fracture found,0.099,leg,10.6,14
+IMG0001218,0,0,0,0,False,No fracture found,0.001,leg,10.29,14
+IMG0001184,0,0,0,0,False,No fracture found,0.046,leg,9.9,14
+IMG0000653,0,0,0,0,False,No fracture found,0.016,leg,10.27,14
+IMG0000072,0,0,0,0,False,No fracture found,0.053,leg,10.24,14
+IMG0000921,0,0,0,0,False,No fracture found,0.122,leg,10.64,14
+IMG0003742,0,0,0,0,False,No fracture found,0.027,leg,10.22,14
+IMG0000988,0,0,0,1,True,Possible subtle fracture: needs review,0.002,leg,10.55,15
+IMG0002757,0,0,0,0,False,No fracture found,0.04,leg,10.15,14
+IMG0001714,0,0,0,0,False,No fracture found,0.126,leg,9.79,14
+IMG0003568,0,0,0,0,False,No fracture found,0.072,leg,8.9,14
+IMG0002786,0,0,0,1,True,Fracture likely,0.219,leg,9.75,14
+IMG0001134,0,0,0,0,False,No fracture found,0.001,leg,10.35,14
+IMG0000898,0,0,0,0,False,No fracture found,0.019,leg,10.12,14
+IMG0002799,0,0,0,0,False,No fracture found,0.073,leg,9.91,14
+IMG0003471,0,0,0,0,False,No fracture found,0.001,leg,8.68,14
+IMG0003261,0,0,0,1,True,Possible subtle fracture: needs review,0.491,leg,10.12,14
+IMG0004371,0,0,0,0,False,No fracture found,0.096,leg,9.84,14
+IMG0001096,0,0,0,0,False,No fracture found,0.002,leg,10.31,14
+IMG0002067,0,0,0,1,True,Possible subtle fracture: needs review,0.277,leg,10.66,14
+IMG0002720,0,0,0,0,False,No fracture found,0.2,leg,10.27,14
+IMG0003086,0,0,0,1,True,Possible subtle fracture: needs review,0.179,leg,10.6,15
