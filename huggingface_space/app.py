@@ -1,6 +1,19 @@
 """Hugging Face Space entry point for SecondLook.
 Downloads the web app and the trained models from the project's GitHub repository, then starts the app."""
-import os, runpy, urllib.request
+import os
+os.environ.setdefault('SECONDLOOK_DEVICE', 'cpu')   # the app runs on the CPU (about 10 s per X-ray)
+
+import spaces   # this Space runs on ZeroGPU hardware, which needs at least one @spaces.GPU function
+
+
+@spaces.GPU
+def gpu_available():
+    """Not used by the app; ZeroGPU only starts a Space that declares a GPU function."""
+    import torch
+    return torch.cuda.is_available()
+
+
+import runpy, urllib.request
 from pathlib import Path
 
 RAW = 'https://raw.githubusercontent.com/ChargingTrex/deep-learining-project-secondlook-/main/'
@@ -14,5 +27,4 @@ for name in FILES:
         print('downloading', name)
         urllib.request.urlretrieve(RAW + name, dst)
 os.environ['SECONDLOOK_HOME'] = str(HOME)
-os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')   # run on CPU (ZeroGPU hardware gives no GPU without @spaces.GPU)
 runpy.run_path(str(HOME / 'app/app.py'), run_name='__main__')

@@ -31,7 +31,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
 
-DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+DEVICE = os.environ.get('SECONDLOOK_DEVICE') or ('cuda' if torch.cuda.is_available() else 'cpu')
 print('Running on:', torch.cuda.get_device_name(0) if DEVICE == 'cuda' else 'CPU')
 if DEVICE == 'cpu':
     print('No GPU: the analysis takes about 10 seconds per X-ray.')
