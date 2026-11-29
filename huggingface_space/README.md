@@ -23,6 +23,7 @@ On the test set the full search found 77.8% of individual fractures (detector al
 
 Deep Learning (CDS301) project, Sai University, by Arun Balaji S and Jeffrey Harris (faculty: Dr Krishna Kant Singh).
 Code, notebook, models and report: https://github.com/ChargingTrex/deep-learining-project-secondlook-
+Web workstation (same models, with doctors' boxes on sample X-rays and a pipeline trace): https://chargingtrex.github.io/deep-learining-project-secondlook-/
 Licence: code AGPL-3.0; trained models CC BY-NC 3.0 (non-commercial).
 
 The Space takes about 2 seconds per X-ray. **Research prototype. Not a medical device. Not for diagnosis.**

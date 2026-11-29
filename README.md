@@ -9,7 +9,7 @@ plain-language verdict.
 **Deep Learning (CDS301) project** · School of Computing and Data Science, Sai University · Semester V, 2026–27  
 **Team:** Arun Balaji S (240200057), Jeffrey Harris (240200068) · **Faculty:** Dr Krishna Kant Singh
 
-**Live demo:** https://huggingface.co/spaces/ChargingTREX/SecondLook · **Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Presentation:** [presentation/SecondLook_Presentation.pdf](presentation/SecondLook_Presentation.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
+**Live demo:** https://huggingface.co/spaces/ChargingTREX/SecondLook · **Web workstation:** https://chargingtrex.github.io/deep-learining-project-secondlook-/ · **Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Presentation:** [presentation/SecondLook_Presentation.pdf](presentation/SecondLook_Presentation.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
 
 > Research prototype. Not a medical device. Not for diagnosis.
 
@@ -183,8 +183,8 @@ answer itself: boxes with a confidence filter, the U-Net heatmap, zoomed crops, 
 FracAtlas sample X-rays, the classifier score against its review threshold, and a pipeline trace with the time of each
 model. Training curves and the full 44,422-row split are on the other two tabs.
 
-- **GitHub Pages:** Settings > Pages > Build and deployment > *Deploy from a branch* > `main`, folder `/docs` > Save.
-  The site then appears at https://chargingtrex.github.io/deep-learining-project-secondlook-/
+- **GitHub Pages (live):** https://chargingtrex.github.io/deep-learining-project-secondlook-/ (Settings > Pages >
+  *Deploy from a branch* > `main`, folder `/docs`). In a fork, choose the same setting.
 - **Vercel:** *Add New > Project*, import this repository and deploy; `vercel.json` already points Vercel at `docs/`
   with no build step.
 - **On your computer:** `python app/app.py`, then `cd docs && python -m http.server 8000` and open
