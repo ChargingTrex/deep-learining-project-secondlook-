@@ -14,4 +14,5 @@ for name in FILES:
         print('downloading', name)
         urllib.request.urlretrieve(RAW + name, dst)
 os.environ['SECONDLOOK_HOME'] = str(HOME)
+os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')   # run on CPU (ZeroGPU hardware gives no GPU without @spaces.GPU)
 runpy.run_path(str(HOME / 'app/app.py'), run_name='__main__')

@@ -7,6 +7,7 @@ sdk: gradio
 sdk_version: 6.32.0
 app_file: app.py
 pinned: false
+license: agpl-3.0
 short_description: AI second reader that marks limb fractures in X-rays
 ---
 
@@ -22,6 +23,7 @@ On the test set the full search found 77.8% of individual fractures (detector al
 
 Deep Learning (CDS301) project, Sai University, by Arun Balaji S and Jeffrey Harris (faculty: Dr Krishna Kant Singh).
 Code, notebook, models and report: https://github.com/ChargingTrex/deep-learining-project-secondlook-
+Licence: code AGPL-3.0; trained models CC BY-NC 3.0 (non-commercial).
 
 This free CPU Space takes about 10 seconds per X-ray. **Research prototype. Not a medical device. Not for diagnosis.**
 Do not upload X-rays that show a patient's name or other identifying details.

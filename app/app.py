@@ -7,6 +7,7 @@ paths. The trained models are read from models/ (router.pt, classifier.pt, detec
     python app/app.py            # http://127.0.0.1:7860   (--share for a public gradio.live link)
 
 Research prototype. Not a medical device. Not for diagnosis.
+Licence: AGPL-3.0 (see LICENSE). The trained models in models/ are CC BY-NC 3.0.
 """
 import os
 from pathlib import Path

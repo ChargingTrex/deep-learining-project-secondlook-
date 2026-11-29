@@ -7,7 +7,7 @@ plain-language verdict.
 **Deep Learning (CDS301) project** · School of Computing and Data Science, Sai University · Semester V, 2026–27  
 **Team:** Arun Balaji S (240200057), Jeffrey Harris (240200068) · **Faculty:** Dr Krishna Kant Singh
 
-**Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
+**Live demo:** https://huggingface.co/spaces/ChargingTREX/SecondLook · **Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
 
 > Research prototype. Not a medical device. Not for diagnosis.
 
@@ -25,7 +25,7 @@ plain-language verdict.
 | `figures/` | Pipeline and architecture diagrams, training curves, example predictions, app screenshot |
 | `tests/test_api.py` | Functional tests against the running app |
 | `samples/` | Two FracAtlas test X-rays to try the app (CC BY 4.0) |
-| `huggingface_space/` | Files of the Hugging Face Space |
+| `huggingface_space/` | Files of the [Hugging Face Space](https://huggingface.co/spaces/ChargingTREX/SecondLook) (it downloads `app/app.py` and `models/` from this repository at start-up) |
 
 ## How it works
 
@@ -97,3 +97,10 @@ and uploading the newest zip in a new session carries on where it stopped.
 
 The two images in `samples/` come from FracAtlas (CC BY 4.0). Because MURA is research-only, the trained models are for
 research and teaching use.
+
+## Licence
+
+- **Code** (`app/`, `notebooks/`, `tests/`, `huggingface_space/`): [GNU AGPL-3.0](LICENSE), the licence of the Ultralytics YOLO
+  library the detector is built on.
+- **Trained models, report, figures and results** (`models/`, `report/`, `figures/`, `results/`):
+  [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) (non-commercial), see [LICENSE-MODELS.md](LICENSE-MODELS.md).
