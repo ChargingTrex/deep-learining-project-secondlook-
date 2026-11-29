@@ -16,7 +16,7 @@ def gpu_available():
 import runpy, urllib.request
 from pathlib import Path
 
-COMMIT = '7b66c963d5e20e77e12fe6d2492e745f7b13e084'   # the GitHub version this Space runs
+COMMIT = '23b79800e981523f97cfa3665236ec02dc13d495'   # the GitHub version this Space runs
 RAW = f'https://raw.githubusercontent.com/ChargingTrex/deep-learining-project-secondlook-/{COMMIT}/'
 FILES = ['app/app.py', 'models/router.pt', 'models/classifier.pt', 'models/detector.pt', 'models/unet.pt',
          'models/thresholds.json']
