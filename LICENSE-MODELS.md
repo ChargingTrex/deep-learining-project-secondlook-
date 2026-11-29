@@ -1,4 +1,4 @@
-# Licence for the trained models, report, figures and results
+# Licence for the trained models, report, presentation, figures and results
 
 The following parts of this repository are licensed under the
 **Creative Commons Attribution-NonCommercial 3.0 Unported licence (CC BY-NC 3.0)**:
@@ -6,6 +6,7 @@ https://creativecommons.org/licenses/by-nc/3.0/
 
 - `models/` (router.pt, classifier.pt, detector.pt, unet.pt, thresholds.json)
 - `report/`
+- `presentation/`
 - `figures/`
 - `results/`
 

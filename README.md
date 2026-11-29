@@ -9,7 +9,7 @@ plain-language verdict.
 **Deep Learning (CDS301) project** · School of Computing and Data Science, Sai University · Semester V, 2026–27  
 **Team:** Arun Balaji S (240200057), Jeffrey Harris (240200068) · **Faculty:** Dr Krishna Kant Singh
 
-**Live demo:** https://huggingface.co/spaces/ChargingTREX/SecondLook · **Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
+**Live demo:** https://huggingface.co/spaces/ChargingTREX/SecondLook · **Report:** [report/SecondLook_Project_Report.pdf](report/SecondLook_Project_Report.pdf) · **Presentation:** [presentation/SecondLook_Presentation.pdf](presentation/SecondLook_Presentation.pdf) · **Final notebook:** [notebooks/SecondLook_Final.ipynb](notebooks/SecondLook_Final.ipynb)
 
 > Research prototype. Not a medical device. Not for diagnosis.
 
@@ -21,6 +21,7 @@ plain-language verdict.
 |---|---|
 | `notebooks/SecondLook_Final.ipynb` | **Final notebook**: all 17 steps, from downloading the data to the web demo, with the outputs of our final Colab run (T4 GPU), plus a results summary (section 18) |
 | `report/SecondLook_Project_Report.docx` / `.pdf` | Project report (course template) |
+| `presentation/SecondLook_Presentation.pdf` / `.pptx` | Project presentation, 12 slides (the PowerPoint file holds each slide as a picture) |
 | `app/app.py` | Web app (Gradio), built from notebook sections 1, 2, 6, 6b, 14 and 15 |
 | `models/` | Trained models: `router.pt`, `classifier.pt` (EfficientNet-B0), `detector.pt` (YOLO11s), `unet.pt` (U-Net, ResNet34 encoder), `thresholds.json` (cut-offs chosen on validation data) |
 | `results/` | `manifest.csv` (split of all 44,422 images), detector training curves and metrics, CPU re-run on FracAtlas test X-rays, functional test results, timings |
@@ -222,5 +223,5 @@ research and teaching use.
 
 - **Code** (`app/`, `notebooks/`, `tests/`, `huggingface_space/`): [GNU AGPL-3.0](LICENSE), the licence of the Ultralytics YOLO
   library the detector is built on.
-- **Trained models, report, figures and results** (`models/`, `report/`, `figures/`, `results/`):
+- **Trained models, report, presentation, figures and results** (`models/`, `report/`, `presentation/`, `figures/`, `results/`):
   [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) (non-commercial), see [LICENSE-MODELS.md](LICENSE-MODELS.md).
