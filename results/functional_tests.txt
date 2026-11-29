@@ -6,3 +6,7 @@ PASS  submit with no image: Upload an X-ray first. (0.1 s)
 PASS  text file named .png: rejected (AppError)
 FAIL  picture that is not an X-ray (should be refused): Possible subtle fracture: needs review (10.4 s)
 FAIL  32 x 32 image (should be refused): No fracture found (12.8 s)
+
+# Live Hugging Face Space (29 Nov 2026), sample X-ray with 4 doctor-marked fractures
+PASS  filter 0.05: 4 possible fractures, at least one likely (2.0 s)
+PASS  filter 0.2: 2 possible fractures, at least one likely (1.9 s)

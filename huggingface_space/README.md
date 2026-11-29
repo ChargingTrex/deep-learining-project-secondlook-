@@ -25,5 +25,5 @@ Deep Learning (CDS301) project, Sai University, by Arun Balaji S and Jeffrey Har
 Code, notebook, models and report: https://github.com/ChargingTrex/deep-learining-project-secondlook-
 Licence: code AGPL-3.0; trained models CC BY-NC 3.0 (non-commercial).
 
-This free CPU Space takes about 10 seconds per X-ray. **Research prototype. Not a medical device. Not for diagnosis.**
+The Space takes about 2 seconds per X-ray. **Research prototype. Not a medical device. Not for diagnosis.**
 Do not upload X-rays that show a patient's name or other identifying details.
