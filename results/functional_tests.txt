@@ -1,0 +1,8 @@
+PASS  valid fracture X-ray (4 doctor-marked fractures): 4 possible fractures, at least one likely (11.0 s)
+PASS  same X-ray, filter 0.2 (only boxes >= 0.2 shown): 2 possible fractures, at least one likely (10.2 s)
+PASS  valid normal X-ray: No fracture found (10.8 s)
+PASS  same fracture X-ray as RGBA PNG: 4 possible fractures, at least one likely (10.3 s)
+PASS  submit with no image: Upload an X-ray first. (0.1 s)
+PASS  text file named .png: rejected (AppError)
+FAIL  picture that is not an X-ray (should be refused): Possible subtle fracture: needs review (10.4 s)
+FAIL  32 x 32 image (should be refused): No fracture found (12.8 s)

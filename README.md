@@ -1,5 +1,7 @@
 # SecondLook: AI Detection of Limb Fractures in Road-Crash X-rays
 
+[![Open the live demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20demo-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/ChargingTREX/SecondLook)
+
 SecondLook is a deep learning second reader for arm, leg and shoulder X-rays. It marks every possible fracture with a box,
 including hairline cracks and a second or third fracture in the same X-ray, shows a fracture heatmap, and gives a
 plain-language verdict.
@@ -37,7 +39,10 @@ plain-language verdict.
 4. **U-Net** (ResNet34 encoder): gives a fracture score for every pixel, so each fracture gets its own hot spot.
 5. **Second look**: the detector re-checks zoomed tiles (the "pyramid") and a zoomed crop around every U-Net hot spot that
    has no box yet. All boxes are merged (non-maximum suppression at IoU 0.6, and a box lying 70% inside a stronger one is dropped).
-6. **Verdict**: a box with confidence ≥ 0.5 gives *Fracture likely*; any box, or a classifier score ≥ 0.615, gives
+6. **Confidence filter**: the app shows only fractures whose box confidence is at least the value on the filter slider
+   (default **0.2**). The evaluation used the validation cut-off of 0.05; at 0.2 fewer wrong boxes appear, but weak boxes on
+   real fractures are hidden too (in `samples/fracatlas_IMG0002591_fracture.png`, 2 of the 4 fractures show at 0.2, all 4 at 0.05).
+7. **Verdict**: a shown box with confidence ≥ 0.5 gives *Fracture likely*; any shown box, or a classifier score ≥ 0.615, gives
    *Possible subtle fracture: needs review*; otherwise *No fracture found*.
 
 ## Data
@@ -113,7 +118,7 @@ validation and 345 for testing (74 fracture X-rays with 90 fractures, 13 of them
 - **Re-run check.** We re-ran the final models on CPU on the 35 FracAtlas leg test X-rays with fractures: 35 of 45 fractures
   found (0.778), the same as the Colab result for legs (`results/cpu_rerun_fracatlas_test.csv`).
 - **Functional tests.** `tests/test_api.py` checks the running app with valid, empty and invalid inputs
-  (`results/functional_tests.json`).
+  (`results/functional_tests.txt`).
 
 ## Heatmaps: how we use them
 
@@ -186,7 +191,7 @@ Call it from Python while it runs:
 from gradio_client import Client, handle_file
 client = Client("http://127.0.0.1:7860/")
 boxes_image, heatmap_image, summary = client.predict(
-    handle_file("samples/fracatlas_IMG0002591_fracture.png"), "pyramid", api_name="/demo_fn")
+    handle_file("samples/fracatlas_IMG0002591_fracture.png"), "pyramid", 0.2, api_name="/demo_fn")   # 0.2 = confidence filter
 print(summary)
 ```
 

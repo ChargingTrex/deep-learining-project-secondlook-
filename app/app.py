@@ -705,8 +705,9 @@ from ultralytics import YOLO
 
 restore_models()
 
-def analyse(image, look=None):
+def analyse(image, look=None, min_conf=None):
     """image: file path or image array (grayscale or RGB). look: 'guided', 'grid' or 'none' (default: CFG['LOOK']).
+    min_conf: hide boxes below this confidence (the web demo's filter, default 0.2 there); None keeps every box.
     Returns a dict with the findings and two pictures."""
     if isinstance(image, (str, Path)):
         gray = load_gray(image)
@@ -723,6 +724,9 @@ def analyse(image, look=None):
     heat = unet_heatmap(gray) if CFG['USE_UNET'] and 'unet' in globals() else None
 
     boxes, confs, used, rects = find_fractures(gray, look, cam, heat)
+    if min_conf:   # confidence filter: show only boxes at or above min_conf
+        keep = confs >= min_conf
+        boxes, confs = boxes[keep], confs[keep]
 
     if len(confs) and confs.max() >= 0.5:
         verdict = 'Fracture likely' if len(confs) < 2 else f'{len(confs)} possible fractures, at least one likely'
@@ -755,14 +759,15 @@ def analyse(image, look=None):
 # ====================================================================================================
 import gradio as gr
 
-def demo_fn(image, look):
+def demo_fn(image, look, min_conf=0.2):
     if image is None:
         return None, None, 'Upload an X-ray first.'
-    r = analyse(image, look)
+    r = analyse(image, look, min_conf)
     text = (f"### {r['verdict']}\n"
             f"- Body region: **{r['region']}** (confidence {r['region_conf']:.0%})\n"
             f"- Classifier abnormality score: **{r['fracture_prob']:.0%}** (review threshold {CLS_THR:.0%})\n"
             f"- Possible fractures marked: **{len(r['confs'])}**" + (f", strongest {r['confs'].max():.0%}" if len(r['confs']) else '') + '\n'
+            f"- Showing fractures with confidence of at least **{min_conf:.0%}** (filter)\n"
             f"- Second look: **{r['second_look']}** ({len(r['zoom_crops'])} zoomed crops)\n"
             f"- Heatmap: **{r['heatmap_kind']}**\n\n"
             '*Research prototype. Not a medical device. Not for diagnosis.*')
@@ -770,7 +775,8 @@ def demo_fn(image, look):
 
 demo = gr.Interface(
     fn=demo_fn,
-    inputs=[gr.Image(type='numpy', label='X-ray (arm, leg or shoulder)'), gr.Radio(['pyramid', 'guided', 'grid', 'none'], value=CFG['LOOK'], label='Second look')],
+    inputs=[gr.Image(type='numpy', label='X-ray (arm, leg or shoulder)'), gr.Radio(['pyramid', 'guided', 'grid', 'none'], value=CFG['LOOK'], label='Second look'),
+            gr.Slider(0.0, 1.0, value=0.2, step=0.05, label='Show fractures with confidence above (filter)')],
     outputs=[gr.Image(label='Detector boxes (red = confident, yellow = unsure, blue = zoomed crops)'), gr.Image(label='Fracture heatmap (one hot spot per fracture with the U-Net)'), gr.Markdown()],
     title='SecondLook: limb fracture detection')
 

@@ -2,7 +2,7 @@
 
     python tests/test_api.py [http://127.0.0.1:7860/]
 
-Checks valid X-rays, an RGBA image, an empty submit and three invalid inputs, and prints pass/fail for each.
+Checks valid X-rays, the confidence filter, an RGBA image, an empty submit and three invalid inputs.
 The two 'refuse' cases are known failures of the prototype: it has no check that the upload is an X-ray.
 """
 import sys, tempfile, time
@@ -29,19 +29,21 @@ pic.save(tmp / 'not_xray.png')
 client = Client(URL, verbose=False)
 API = next(iter(client.view_api(return_format='dict', print_info=False)['named_endpoints']))
 
-cases = [  # name, file, check on the Markdown summary (None = expect an error)
-    ('valid fracture X-ray (4 doctor-marked fractures)', FRACTURE, lambda md: 'possible fractures' in md or 'Fracture likely' in md),
-    ('valid normal X-ray', NORMAL, lambda md: 'No fracture found' in md),
-    ('same fracture X-ray as RGBA PNG', tmp / 'rgba.png', lambda md: 'possible fractures' in md or 'Fracture likely' in md),
-    ('submit with no image', None, lambda md: md.startswith('Upload an X-ray first')),
-    ('text file named .png', tmp / 'not_an_image.png', None),
-    ('picture that is not an X-ray (should be refused)', tmp / 'not_xray.png', lambda md: 'not an X-ray' in md),
-    ('32 x 32 image (should be refused)', tmp / 'tiny.png', lambda md: 'too small' in md),
+V = 0.05   # confidence filter at the cut-off chosen on validation data (shows every reported box)
+cases = [  # name, file, filter, check on the Markdown summary (None = expect an error)
+    ('valid fracture X-ray (4 doctor-marked fractures)', FRACTURE, V, lambda md: '4 possible fractures' in md),
+    ('same X-ray, filter 0.2 (only boxes >= 0.2 shown)', FRACTURE, 0.2, lambda md: '2 possible fractures' in md and 'at least **20%**' in md),
+    ('valid normal X-ray', NORMAL, V, lambda md: 'No fracture found' in md),
+    ('same fracture X-ray as RGBA PNG', tmp / 'rgba.png', V, lambda md: '4 possible fractures' in md),
+    ('submit with no image', None, V, lambda md: md.startswith('Upload an X-ray first')),
+    ('text file named .png', tmp / 'not_an_image.png', V, None),
+    ('picture that is not an X-ray (should be refused)', tmp / 'not_xray.png', V, lambda md: 'not an X-ray' in md),
+    ('32 x 32 image (should be refused)', tmp / 'tiny.png', V, lambda md: 'too small' in md),
 ]
-for name, path, check in cases:
+for name, path, conf, check in cases:
     t = time.time()
     try:
-        out = client.predict(handle_file(str(path)) if path else None, 'pyramid', api_name=API)
+        out = client.predict(handle_file(str(path)) if path else None, 'pyramid', conf, api_name=API)
         md = out[2] if isinstance(out[2], str) else str(out[2])
         ok = check is not None and check(md)
         first = md.splitlines()[0].lstrip('# ') if md else ''
