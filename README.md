@@ -28,6 +28,8 @@ plain-language verdict.
 | `figures/` | Pipeline and architecture diagrams, training curves, example predictions, app screenshot |
 | `tests/test_api.py` | Functional tests against the running app |
 | `samples/` | Two FracAtlas test X-rays to try the app (CC BY 4.0) |
+| `docs/` | **Web workstation**: a static front end (based on the OrthoVision workstation design) that calls the models on the Hugging Face Space; ready for GitHub Pages or Vercel |
+| `tools/build_web_data.py` | Builds the web workstation's data files (sample results, training log, split) |
 | `huggingface_space/` | Files of the [Hugging Face Space](https://huggingface.co/spaces/ChargingTREX/SecondLook) (it downloads `app/app.py` and `models/` from this repository at start-up) |
 
 ## How it works
@@ -174,6 +176,35 @@ shoulder 0.588 to 0.765) and found more fractures than the detector alone in 9 t
 5. **Generalise to new hospitals**: add Indian X-rays, retrain the router so it stops calling unfamiliar shoulder views
    "arm", and add a check that rejects uploads that are not X-rays.
 
+## Web workstation (GitHub Pages or Vercel)
+
+`docs/` holds a static web front end with no build step. It sends each X-ray to the Hugging Face Space and draws the
+answer itself: boxes with a confidence filter, the U-Net heatmap, zoomed crops, the doctors' boxes on seven held-out
+FracAtlas sample X-rays, the classifier score against its review threshold, and a pipeline trace with the time of each
+model. Training curves and the full 44,422-row split are on the other two tabs.
+
+- **GitHub Pages:** Settings > Pages > Build and deployment > *Deploy from a branch* > `main`, folder `/docs` > Save.
+  The site then appears at https://chargingtrex.github.io/deep-learining-project-secondlook-/
+- **Vercel:** *Add New > Project*, import this repository and deploy; `vercel.json` already points Vercel at `docs/`
+  with no build step.
+- **On your computer:** `python app/app.py`, then `cd docs && python -m http.server 8000` and open
+  http://localhost:8000/?server=http://127.0.0.1:7860
+
+The page uses the app's JSON API, which the Gradio app serves next to its own page:
+
+```python
+import base64, json
+from gradio_client import Client
+client = Client("https://chargingtrex-secondlook.hf.space/")          # or http://127.0.0.1:7860/
+image = "data:image/png;base64," + base64.b64encode(open("samples/fracatlas_IMG0002591_fracture.png", "rb").read()).decode()
+result = client.predict(image, json.dumps({"look": "pyramid"}), api_name="/analyse_json")
+print(result["region"], result["classifier"], [round(b["conf"], 2) for b in result["boxes"]])
+```
+
+It returns the body region, the classifier score and threshold, every box down to the detector cut-off (0.05) with
+where it came from, the zoomed crops, the U-Net hot spots and heatmap, and the time of each stage. Optional settings:
+`look`, `det_conf`, `tile_conf`, `unet_conf` and `spot_unet` (defaults from `models/thresholds.json`).
+
 ## Run the web app on your computer
 
 ```bash
@@ -216,12 +247,13 @@ and uploading the newest zip in a new session carries on where it stopped.
 | [HBFMID](https://doi.org/10.17632/xwfs6xbk47.1) (Parvin, 2024) | CC BY 4.0 |
 | [Human Bone Fractures](https://doi.org/10.17632/r7jpwjd34n.1) (Sinha and Swain, 2026) | CC BY 4.0 |
 
-The two images in `samples/` come from FracAtlas (CC BY 4.0). Because MURA is research-only, the trained models are for
+The two images in `samples/` and the seven in `docs/samples/` come from FracAtlas (CC BY 4.0). The fonts in
+`docs/assets/fonts/` (Inter, Libre Baskerville) are under the SIL Open Font License. Because MURA is research-only, the trained models are for
 research and teaching use.
 
 ## Licence
 
-- **Code** (`app/`, `notebooks/`, `tests/`, `huggingface_space/`): [GNU AGPL-3.0](LICENSE), the licence of the Ultralytics YOLO
+- **Code** (`app/`, `notebooks/`, `tests/`, `tools/`, `huggingface_space/`, `docs/` except its data and sample X-rays): [GNU AGPL-3.0](LICENSE), the licence of the Ultralytics YOLO
   library the detector is built on.
 - **Trained models, report, presentation, figures and results** (`models/`, `report/`, `presentation/`, `figures/`, `results/`):
   [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) (non-commercial), see [LICENSE-MODELS.md](LICENSE-MODELS.md).

@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondLook Workstation</title>
+<meta name="description" content="SecondLook: a deep learning second reader that marks every fracture in arm, leg and shoulder X-rays. Research prototype, not a medical device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E1A2B'/%3E%3Cpath d='M9 7v18M16 7v18M23 7v18' stroke='%23C9A24A' stroke-width='2.4' stroke-linecap='round'/%3E%3Crect x='12' y='13' width='8' height='6' fill='none' stroke='%238DB4E8' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">SecondLook</span>
+    <span class="brand-sub">OrthoVision workstation</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-workstation" aria-selected="true" aria-controls="view-workstation" data-view="workstation">Workstation</button>
+    <button role="tab" id="tab-training" aria-selected="false" aria-controls="view-training" data-view="training">Training</button>
+    <button role="tab" id="tab-dataset" aria-selected="false" aria-controls="view-dataset" data-view="dataset">Dataset</button>
+  </nav>
+  <button class="server-pill" id="server-pill" type="button" aria-haspopup="dialog">
+    <span class="dot" id="server-dot" data-state="checking"></span>
+    <span id="server-label">Checking model server…</span>
+  </button>
+</header>
+
+<div class="notice" role="note">Research prototype. Not a medical device. Not for diagnosis. Upload de-identified images only.</div>
+
+<main id="main">
+
+<!-- ============================================================ WORKSTATION -->
+<section id="view-workstation" class="view ws" role="tabpanel" aria-labelledby="tab-workstation">
+
+  <aside class="col col-left">
+    <section class="panel p-upload">
+      <h2 class="kicker">New X-ray</h2>
+      <label class="drop" id="drop" for="file-input">
+        <input id="file-input" type="file" accept="image/png,image/jpeg">
+        <span class="drop-title">Drop an X-ray here</span>
+        <span class="drop-sub">or choose a PNG or JPG file of an arm, leg or shoulder</span>
+      </label>
+      <p class="fineprint">The image is sent to the model server for analysis and is not stored.</p>
+    </section>
+
+    <section class="panel p-samples">
+      <h2 class="kicker">Sample X-rays</h2>
+      <p class="hint sub">FracAtlas X-rays never used in training, with the doctors' boxes for comparison.</p>
+      <ul class="samples" id="sample-list" aria-label="Sample X-rays"></ul>
+    </section>
+  </aside>
+
+  <section class="col col-center" aria-label="Viewer">
+    <div class="toolbar">
+      <div class="toggles" role="group" aria-label="Layers">
+        <button class="chip" data-layer="boxes" aria-pressed="true"><i class="sw sw-box"></i>Boxes</button>
+        <button class="chip" data-layer="heat" aria-pressed="true"><i class="sw sw-heat"></i>Heatmap</button>
+        <button class="chip" data-layer="crops" aria-pressed="false"><i class="sw sw-crop"></i>Zoomed crops</button>
+        <button class="chip" data-layer="truth" aria-pressed="false"><i class="sw sw-truth"></i>Doctors' boxes</button>
+      </div>
+      <div class="viewtools" role="group" aria-label="View">
+        <button class="icon-btn" id="btn-invert" aria-pressed="false" title="Invert">Invert</button>
+        <button class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+        <button class="icon-btn" id="btn-fit" title="Fit to view">Fit</button>
+        <button class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="stage" id="stage">
+        <canvas id="base"></canvas>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="hud hud-tl">
+        <div class="hud-title" id="hud-study">No X-ray loaded</div>
+        <div class="hud-line" id="hud-meta">Choose a sample or upload an X-ray</div>
+      </div>
+      <div class="hud hud-tr" id="hud-verdict" hidden>
+        <div class="hud-k">Verdict</div>
+        <div class="hud-verdict" id="hud-verdict-text"></div>
+        <div class="hud-line" id="hud-verdict-sub"></div>
+      </div>
+      <div class="hud hud-bl"><span id="hud-xy">x –, y –</span> · <span id="hud-gray">gray –</span> · <span id="hud-zoom">100%</span></div>
+      <div class="hud hud-br" id="hud-counts"></div>
+      <div class="busy" id="busy" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="busy-text" id="busy-text">Analysing…</div>
+        <div class="busy-sub" id="busy-sub"></div>
+      </div>
+      <div class="empty" id="empty">
+        <p class="empty-title">Upload an X-ray or open a sample</p>
+        <p class="muted">SecondLook marks each possible fracture with a box, shows a fracture heatmap and gives a plain verdict.</p>
+      </div>
+    </div>
+
+    <div class="wl">
+      <label>Contrast <output id="out-contrast">100%</output>
+        <input type="range" id="in-contrast" min="50" max="200" value="100"></label>
+      <label>Brightness <output id="out-brightness">0%</output>
+        <input type="range" id="in-brightness" min="-50" max="50" value="0"></label>
+      <button class="link-btn" id="btn-wl-reset" type="button">Reset</button>
+    </div>
+  </section>
+
+  <aside class="col col-right">
+    <section class="panel p-result" id="result-panel" aria-live="polite">
+      <div class="panel-head">
+        <h2 class="kicker">Result</h2>
+        <span class="tag" id="result-origin" hidden></span>
+      </div>
+      <div id="result-empty" class="muted">No result yet.</div>
+      <div id="result-body" hidden>
+        <p class="verdict" id="verdict"></p>
+        <p class="verdict-sub" id="verdict-sub"></p>
+
+        <div class="meter">
+          <div class="meter-head"><span>Classifier abnormality score</span><span class="num" id="prob-num"></span></div>
+          <div class="meter-track"><div class="meter-fill" id="prob-fill"></div><div class="meter-mark" id="prob-mark" title="Review threshold"></div></div>
+          <div class="meter-foot"><span>0</span><span id="prob-thr-label"></span><span>1</span></div>
+        </div>
+
+        <dl class="facts">
+          <div><dt>Body region (router)</dt><dd id="fact-region"></dd></div>
+          <div><dt>Fractures shown</dt><dd id="fact-shown"></dd></div>
+          <div><dt>U-Net hot spots</dt><dd id="fact-spots"></dd></div>
+        </dl>
+
+        <table class="boxes" id="box-table">
+          <thead><tr><th>#</th><th>Confidence</th><th>Found by</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="row-actions">
+          <button class="btn" id="btn-live" type="button" hidden>Analyse live on the server</button>
+          <button class="btn btn-ghost" id="btn-report" type="button">Download JSON report</button>
+        </div>
+      </div>
+      <p class="error" id="result-error" hidden></p>
+    </section>
+
+    <section class="panel p-settings">
+      <h2 class="kicker">Settings</h2>
+      <div class="field">
+        <label for="in-minconf">Show fractures with confidence of at least <output class="num" id="out-minconf">0.20</output></label>
+        <input type="range" id="in-minconf" min="0.05" max="0.95" step="0.01" value="0.20">
+        <p class="hint">Instant. The evaluation used 0.05: lower shows more weak boxes, higher hides more of them.</p>
+      </div>
+      <div class="field">
+        <label for="in-clsthr">Review threshold of the classifier <output class="num" id="out-clsthr">0.615</output></label>
+        <input type="range" id="in-clsthr" min="0.05" max="0.95" step="0.005" value="0.615">
+        <p class="hint">Instant. A score above it gives "needs review" even without a box. 0.615 was chosen on validation data.</p>
+      </div>
+      <details class="server-settings" id="server-settings">
+        <summary>Server settings <span class="muted small">(need a re-run)</span></summary>
+        <div class="field">
+          <label for="in-look">Second look</label>
+          <select id="in-look">
+            <option value="pyramid">Pyramid: 2×2 and 3×3 zoomed tiles (default)</option>
+            <option value="guided">Guided: zoom where the models are unsure</option>
+            <option value="grid">Grid: 2×2 zoomed tiles</option>
+            <option value="none">None: whole X-ray only</option>
+          </select>
+        </div>
+        <div class="field"><label for="in-det">Detector cut-off <output class="num" id="out-det">0.05</output></label><input type="range" id="in-det" min="0.01" max="0.90" step="0.01" value="0.05"></div>
+        <div class="field"><label for="in-tile">Zoomed-tile cut-off <output class="num" id="out-tile">0.50</output></label><input type="range" id="in-tile" min="0.05" max="0.95" step="0.01" value="0.50"></div>
+        <div class="field"><label for="in-unet">U-Net hot-spot cut-off <output class="num" id="out-unet">0.30</output></label><input type="range" id="in-unet" min="0.05" max="0.95" step="0.01" value="0.30"></div>
+        <div class="field"><label for="in-spot">U-Net search cut-off <output class="num" id="out-spot">0.15</output></label><input type="range" id="in-spot" min="0.01" max="0.50" step="0.01" value="0.15"></div>
+        <div class="row-actions">
+          <button class="btn" id="btn-rerun" type="button" disabled>Re-run with these settings</button>
+          <button class="link-btn" id="btn-reset" type="button">Reset to validated values</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel p-trace">
+      <div class="panel-head">
+        <h2 class="kicker">Pipeline trace</h2>
+        <span class="num small" id="trace-total"></span>
+      </div>
+      <ol class="trace" id="trace">
+        <li><span class="t-name">1 · Region router</span><span class="t-model">EfficientNet-B0 · 16.3 MB</span><span class="t-out" id="t-router">–</span><span class="t-ms num" id="ms-router"></span></li>
+        <li><span class="t-name">2 · Abnormality classifier</span><span class="t-model">EfficientNet-B0 + LayerCAM · 16.3 MB</span><span class="t-out" id="t-cls">–</span><span class="t-ms num" id="ms-cls"></span></li>
+        <li><span class="t-name">3 · Fracture map</span><span class="t-model">U-Net, ResNet34 · 49.2 MB</span><span class="t-out" id="t-unet">–</span><span class="t-ms num" id="ms-unet"></span></li>
+        <li><span class="t-name">4 · Detector + second look</span><span class="t-model">YOLO11s, 1024 px · 19.2 MB</span><span class="t-out" id="t-det">–</span><span class="t-ms num" id="ms-det"></span></li>
+      </ol>
+      <p class="hint" id="trace-device"></p>
+    </section>
+  </aside>
+</section>
+
+<!-- ============================================================ TRAINING -->
+<section id="view-training" class="view page" role="tabpanel" aria-labelledby="tab-training" hidden>
+  <header class="page-head">
+    <p class="kicker">Training and results</p>
+    <h1>Four networks, trained on a free Colab T4 GPU</h1>
+    <p class="lede">Results on 4,232 held-out test X-rays. Cut-offs were chosen on validation data and used once on the test set.</p>
+  </header>
+  <div class="stats">
+    <div class="stat"><span class="stat-num">98.0%</span><span class="stat-label">router accuracy (arm, leg, shoulder)</span></div>
+    <div class="stat"><span class="stat-num">0.933</span><span class="stat-label">classifier AUC · sensitivity 0.809, specificity 0.916</span></div>
+    <div class="stat"><span class="stat-num">0.270</span><span class="stat-label">detector mAP50 on test (0.182 best on validation)</span></div>
+    <div class="stat"><span class="stat-num gold">77.8%</span><span class="stat-label">of 90 test fractures found by the full search (detector alone 66.7%)</span></div>
+    <div class="stat"><span class="stat-num">13.7%</span><span class="stat-label">of normal X-rays flagged (target was 10%)</span></div>
+    <div class="stat"><span class="stat-num">0.423</span><span class="stat-label">U-Net validation Dice after 30 epochs</span></div>
+  </div>
+
+  <div class="grid2">
+    <section class="panel chart-panel">
+      <h2 class="h3">Detector losses</h2>
+      <p class="muted small">YOLO11s at 1024 px, rounds 25–60. Solid = training, dashed = validation.</p>
+      <div class="chart" id="chart-loss" role="img" aria-label="Detector training and validation losses by round"></div>
+    </section>
+    <section class="panel chart-panel">
+      <h2 class="h3">Detector accuracy on validation</h2>
+      <p class="muted small">Precision, recall and mean average precision of the boxes.</p>
+      <div class="chart" id="chart-metrics" role="img" aria-label="Detector precision, recall and mAP by round"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2 class="h3">What the second look added</h2>
+    <p class="muted small">Test set: 74 fracture X-rays with 90 doctor-marked fractures, and 271 normal X-rays.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Search</th><th class="r">Fractures found</th><th class="r">All found, X-rays with 2+</th><th class="r">Wrong boxes per X-ray</th><th class="r">Normals flagged</th><th class="r">Detector runs</th></tr></thead>
+        <tbody>
+          <tr><td>Detector only</td><td class="r">0.667</td><td class="r">0.538</td><td class="r">0.194</td><td class="r">0.033</td><td class="r">1</td></tr>
+          <tr><td>Detector + pyramid</td><td class="r">0.667</td><td class="r">0.538</td><td class="r">0.235</td><td class="r">0.077</td><td class="r">14</td></tr>
+          <tr><td>U-Net only</td><td class="r">0.522</td><td class="r">0.000</td><td class="r">0.107</td><td class="r">0.044</td><td class="r">0</td></tr>
+          <tr class="hl"><td>Detector + pyramid + U-Net search</td><td class="r">0.778</td><td class="r">0.615</td><td class="r">0.359</td><td class="r">0.137</td><td class="r">14.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="body-text">The U-Net search made the difference. The pyramid of zoomed tiles found no extra fractures but doubled the false alarms, so the next version drops it.</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="h3">Unseen hospital</h2>
+    <p class="body-text">98 FracAtlas shoulder X-rays were kept out of training. There the router called 97 of 98 "arm", the classifier AUC fell to 0.636, and the search found 6 of 10 fractures. The models do not yet transfer to unfamiliar views: Indian X-rays and retraining come next.</p>
+  </section>
+</section>
+
+<!-- ============================================================ DATASET -->
+<section id="view-dataset" class="view page" role="tabpanel" aria-labelledby="tab-dataset" hidden>
+  <header class="page-head">
+    <p class="kicker">Data</p>
+    <h1>44,422 X-rays from six public datasets</h1>
+    <p class="lede">46,376 images were fingerprinted; 6,883 copy pairs were kept in one split and 1,954 repeats dropped. Split by patient, so no patient is in two splits.</p>
+  </header>
+  <div class="grid4" id="dataset-cards"></div>
+  <section class="panel">
+    <div class="panel-head wrap">
+      <h2 class="h3">Browse the split (manifest.csv)</h2>
+      <div class="filters">
+        <input type="search" id="mf-search" placeholder="Search file path" aria-label="Search file path">
+        <select id="mf-source" aria-label="Source"><option value="">All sources</option></select>
+        <select id="mf-region" aria-label="Region"><option value="">All regions</option></select>
+        <select id="mf-split" aria-label="Split"><option value="">All splits</option></select>
+        <select id="mf-label" aria-label="Label"><option value="">Any label</option><option value="1">Abnormal (1)</option><option value="0">Normal (0)</option></select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data" id="mf-table">
+        <thead><tr><th>Path</th><th>Source</th><th>Region</th><th>Label</th><th>Split</th><th>Doctors' boxes</th></tr></thead>
+        <tbody><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager"><button class="icon-btn" id="mf-prev" aria-label="Previous page">‹</button><span id="mf-page" class="num small"></span><button class="icon-btn" id="mf-next" aria-label="Next page">›</button></div>
+  </section>
+</section>
+</main>
+
+<footer class="foot">
+  <div>
+    <strong>SecondLook</strong> · Deep Learning (CDS301), Sai University · Arun Balaji S and Jeffrey Harris · Faculty: Dr Krishna Kant Singh
+  </div>
+  <div class="foot-links">
+    <a href="https://github.com/ChargingTrex/deep-learining-project-secondlook-">Code and models</a>
+    <a href="https://huggingface.co/spaces/ChargingTREX/SecondLook">Hugging Face Space</a>
+    <a href="https://github.com/ChargingTrex/deep-learining-project-secondlook-/blob/main/report/SecondLook_Project_Report.pdf">Report</a>
+  </div>
+  <div class="muted small">Interface based on the OrthoVision workstation design. Sample X-rays: FracAtlas (Abedeen et al., 2023, CC BY 4.0). Code AGPL-3.0; models CC BY-NC 3.0.</div>
+</footer>
+
+<dialog id="server-dialog" aria-labelledby="server-dialog-title">
+  <form method="dialog" class="dialog-body">
+    <h2 id="server-dialog-title" class="h3">Model server</h2>
+    <p class="muted small">The page sends each X-ray to a SecondLook server and draws the answer. The default is the public Hugging Face Space.</p>
+    <label class="field">Server address
+      <input type="url" id="in-server" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="row-actions">
+      <button class="btn btn-ghost" type="button" id="btn-use-space">Hugging Face Space</button>
+      <button class="btn btn-ghost" type="button" id="btn-use-local">This computer (port 7860)</button>
+    </div>
+    <p class="hint">"This computer" works when you run <code>python app/app.py</code> and open this page from a local web server (for example <code>python -m http.server</code> in the docs folder).</p>
+    <p class="hint" id="server-test-result"></p>
+    <div class="row-actions end">
+      <button class="btn btn-ghost" type="button" id="btn-test-server">Test</button>
+      <button class="btn" value="save" id="btn-save-server">Save</button>
+      <button class="link-btn" value="cancel" formnovalidate>Close</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

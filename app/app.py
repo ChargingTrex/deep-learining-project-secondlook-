@@ -1,7 +1,8 @@
 """SecondLook web app: upload an arm, leg or shoulder X-ray and see the fracture boxes, a heatmap and a verdict.
 
 Built from the final notebook (notebooks/SecondLook_Final.ipynb), sections 1, 2, 6, 6b, 14 and 15, unchanged except for
-paths. The trained models are read from models/ (router.pt, classifier.pt, detector.pt, unet.pt, thresholds.json).
+paths, plus a JSON API (/analyse_json, last section) used by the web front end in web/. The trained models are read from
+models/ (router.pt, classifier.pt, detector.pt, unet.pt, thresholds.json).
 
     pip install -r requirements.txt
     python app/app.py            # http://127.0.0.1:7860   (--share for a public gradio.live link)
@@ -779,6 +780,178 @@ demo = gr.Interface(
             gr.Slider(0.0, 1.0, value=0.2, step=0.05, label='Show fractures with confidence above (filter)')],
     outputs=[gr.Image(label='Detector boxes (red = confident, yellow = unsure, blue = zoomed crops)'), gr.Image(label='Fracture heatmap (one hot spot per fracture with the U-Net)'), gr.Markdown()],
     title='SecondLook: limb fracture detection')
+
+
+# ====================================================================================================
+# JSON API for the web front end (app only, not in the notebook)
+# ====================================================================================================
+# JSON API for the web front end (web/index.html). Not part of the notebook: it calls the notebook's functions and
+# returns every stage's output as JSON instead of pictures, so a static web page can draw them itself.
+#
+#   POST /gradio_api/call/analyse_json   {"data": ["data:image/png;base64,...", "{\"look\": \"pyramid\"}"]}
+#   GET  /gradio_api/call/analyse_json/<event_id>   (server-sent events; the last "data:" line holds the result)
+import base64, io, json, time
+
+API_VERSION = 'secondlook-json-1'
+API_DEFAULTS = dict(look=CFG['LOOK'], det_conf=float(CFG['DET_CONF']), tile_conf=float(CFG['TILE_CONF']),
+                    unet_conf=float(CFG['UNET_CONF']), spot_unet=float(CFG['SPOT_UNET']))
+API_MAX_BYTES, API_MAX_SIDE, API_MIN_SIDE = 20_000_000, 4096, 64
+
+
+def _api_image(data):
+    """A data URL or plain base64 string of a PNG or JPG -> grayscale uint8 array (read as load_gray() reads files)."""
+    if not isinstance(data, str) or not data.strip():
+        raise gr.Error('No image received.')
+    b64 = data.split(',', 1)[1] if data.lstrip().startswith('data:') else data
+    try:
+        raw = base64.b64decode(b64)
+    except Exception:
+        raise gr.Error('The image is not valid base64.')
+    if len(raw) > API_MAX_BYTES:
+        raise gr.Error('The image is larger than 20 MB.')
+    gray = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if gray is None:
+        raise gr.Error('Could not read the image. Upload a PNG or JPG X-ray.')
+    h, w = gray.shape[:2]
+    if min(h, w) < API_MIN_SIDE:
+        raise gr.Error(f'The image is too small ({w} x {h} pixels); it needs at least {API_MIN_SIDE} pixels a side.')
+    s = API_MAX_SIDE / max(h, w)
+    if s < 1:
+        gray = cv2.resize(gray, (round(w * s), round(h * s)), interpolation=cv2.INTER_AREA)
+    return np.ascontiguousarray(gray)
+
+
+def _api_options(text):
+    """Request settings as a JSON object; missing keys take the validated defaults from thresholds.json."""
+    try:
+        opts = json.loads(text) if isinstance(text, str) and text.strip() else (text or {})
+    except Exception:
+        raise gr.Error('Options must be a JSON object.')
+    if not isinstance(opts, dict):
+        raise gr.Error('Options must be a JSON object.')
+    t = dict(API_DEFAULTS)
+    if 'look' in opts:
+        if opts['look'] not in ('pyramid', 'guided', 'grid', 'none'):
+            raise gr.Error('look must be pyramid, guided, grid or none.')
+        t['look'] = opts['look']
+    for k in ('det_conf', 'tile_conf', 'unet_conf', 'spot_unet'):
+        if k in opts:
+            v = float(opts[k])
+            if not 0.01 <= v <= 0.99:
+                raise gr.Error(f'{k} must be between 0.01 and 0.99.')
+            t[k] = v
+    return t
+
+
+def _api_png(a):
+    """Small grayscale PNG (longest side at most 512 px) of a 0..1 map, as a data URL."""
+    h, w = a.shape[:2]
+    s = min(1.0, 512 / max(h, w))
+    small = cv2.resize(a, (max(1, round(w * s)), max(1, round(h * s))), interpolation=cv2.INTER_AREA) if s < 1 else a
+    ok, buf = cv2.imencode('.png', (np.clip(small, 0, 1) * 255).astype(np.uint8))
+    return 'data:image/png;base64,' + base64.b64encode(buf.tobytes()).decode()
+
+
+def _api_search(gray, look, cam, heat, t):
+    """find_fractures() with the cut-offs taken from t instead of CFG, so one request's settings never change another
+    request. Same steps and, with the default cut-offs, the same boxes. Also records where each box came from."""
+    sets = []                                    # (boxes, confs, source) of every candidate set
+    b_all, c_all = detect(gray, min(CFG['SPOT_CONF'], t['det_conf']))
+    strong = c_all >= t['det_conf']
+    sets.append((b_all[strong], c_all[strong], 'detector'))
+    boxes, confs = merge([b_all[strong]], [c_all[strong]])
+    confident = len(confs) and confs.max() >= 0.5
+    used, rects = 'none', []
+    if look != 'none' and not (confident and not CFG['LOOK_ALWAYS']):
+        used, b2, c2 = look, None, None
+        if look == 'guided':
+            b2, c2, rects = guided_look(gray, b_all[~strong], c_all[~strong], cam, found=boxes)
+            if not rects:
+                used = 'grid'
+        if used in ('grid', 'pyramid'):
+            b2, c2, rects = grid_look(gray, conf=t['tile_conf'], grids=(2, 3) if used == 'pyramid' else (2,))
+        if b2 is not None:
+            sets.append((b2, c2, 'zoomed tile' if used in ('grid', 'pyramid') else 'zoomed spot'))
+        boxes, confs = merge([boxes, b2], [confs, c2])
+    spots = []
+    if heat is not None:                        # second_fracture_search() with the cut-offs from t
+        H, W = gray.shape[:2]
+        hb, hp = heat_spots(heat, min(t['spot_unet'], t['unet_conf']))
+        extra_b, extra_c, hot_rects = [], [], []
+        for b, peak in zip(hb, hp):
+            spots.append(dict(x1=float(b[0]), y1=float(b[1]), x2=float(b[2]), y2=float(b[3]), peak=float(peak),
+                              searched=False))
+            if any(inside_share(b, q) >= 0.5 for q in boxes):
+                continue
+            spots[-1]['searched'] = True
+            cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            side = int(min(max(3 * max(b[2] - b[0], b[3] - b[1]), min(H, W) / 4), H, W))
+            x0 = int(np.clip(cx - side / 2, 0, W - side)); y0 = int(np.clip(cy - side / 2, 0, H - side))
+            rect = (x0, y0, x0 + side, y0 + side)
+            db, dc = detect_in(gray, rect, CFG['LOOK_CONF'])
+            hot_rects.append(rect); extra_b.append(db); extra_c.append(dc)
+            sets.append((db, dc, 'U-Net search'))
+            if peak >= t['unet_conf']:
+                extra_b.append(b[None]); extra_c.append(np.array([peak], np.float32))
+                sets.append((b[None], np.array([peak], np.float32), 'U-Net hot spot'))
+        boxes, confs = merge([boxes] + extra_b, [confs] + extra_c)
+        rects = list(rects) + hot_rects
+        used = used + '+unet' if used != 'none' else 'unet'
+    source = []
+    for b, c in zip(boxes, confs):
+        src = 'detector'
+        for sb, sc, name in sets:
+            if len(sb) and np.any(np.all(np.isclose(sb, b, atol=1e-3), axis=1) & np.isclose(sc, c, atol=1e-6)):
+                src = name
+                break
+        source.append(src)
+    return boxes, confs, used, rects, source, spots
+
+
+def analyse_json(image: str, options: str = '{}') -> dict:
+    """Analyse one X-ray and return every stage's output as JSON: body region, classifier score, all boxes down to
+    det_conf (the page applies its own confidence filter), zoomed crops, U-Net hot spots and heatmap, timings."""
+    gray = _api_image(image)
+    t = _api_options(options)
+    ms = {}
+    calls0 = getattr(detect, 'calls', 0)
+    t0 = time.perf_counter()
+    square = prep(gray)
+    x = to_tensor(square)[None]
+    with torch.no_grad():
+        rp = torch.softmax(router(x.to(DEVICE)).float(), 1)[0].cpu().numpy()
+    ms['router'] = (time.perf_counter() - t0) * 1000; t1 = time.perf_counter()
+    cam, prob = gradcam(classifier, x)
+    ms['classifier'] = (time.perf_counter() - t1) * 1000; t1 = time.perf_counter()
+    heat = unet_heatmap(gray) if CFG['USE_UNET'] and 'unet' in globals() else None
+    ms['unet'] = (time.perf_counter() - t1) * 1000; t1 = time.perf_counter()
+    boxes, confs, used, rects, source, spots = _api_search(gray, t['look'], cam, heat, t)
+    ms['detector'] = (time.perf_counter() - t1) * 1000
+    ms['total'] = (time.perf_counter() - t0) * 1000
+    order = np.argsort(-confs) if len(confs) else []
+    H, W = gray.shape[:2]
+    unet = dict(available=heat is not None)
+    if heat is not None:
+        unet.update(peak=float(heat.max()), area=float((heat >= t['unet_conf']).mean()), spots=spots,
+                    heatmap=_api_png(heat))
+    return dict(
+        api=API_VERSION, image=dict(width=int(W), height=int(H)),
+        region=dict(label=REGIONS[int(rp.argmax())], confidence=float(rp.max()),
+                    probs={r: float(p) for r, p in zip(REGIONS, rp)}),
+        classifier=dict(probability=float(prob), threshold=float(CLS_THR)),
+        boxes=[dict(x1=float(boxes[i][0]), y1=float(boxes[i][1]), x2=float(boxes[i][2]), y2=float(boxes[i][3]),
+                    conf=float(confs[i]), source=source[i]) for i in order],
+        zoom_crops=[[int(v) for v in r] for r in rects], second_look=used,
+        detector_runs=int(getattr(detect, 'calls', 0) - calls0), unet=unet,
+        thresholds=dict(t, cls_thr=float(CLS_THR), min_conf_default=0.2),
+        timings_ms={k: round(v, 1) for k, v in ms.items()}, device=DEVICE,
+        note='Research prototype. Not a medical device. Not for diagnosis.')
+
+
+# Share the web demo's queue slot, so the models analyse one X-ray at a time (gradcam() hooks the shared classifier).
+_MODEL_QUEUE = next((bf.concurrency_id for bf in demo.fns.values() if bf.fn is demo_fn), None)
+with demo:   # adds the endpoint to the web demo's server; the page itself does not change
+    gr.api(analyse_json, api_name='analyse_json', concurrency_id=_MODEL_QUEUE)
 
 
 if __name__ == '__main__':
