@@ -158,7 +158,7 @@ shoulder 0.588 to 0.765) and found more fractures than the detector alone in 9 t
 **How we plan to improve it**
 
 1. Add a **"detector + U-Net search" mode without the pyramid**: it should keep the gain with about 14 times fewer detector
-   runs (about 1 s instead of 10 s per X-ray on a CPU) and fewer false alarms.
+   runs (on a CPU about 2.4–3.8 s per X-ray instead of about 10 s, measured with the pyramid switched off) and fewer false alarms.
 2. **Train the detector on zoomed crops** as well as whole X-rays, so the second look sees images like its training data; try
    a larger detector (YOLO11m), a fourth, finer 4-pixel grid for hairline cracks (`DET_GRIDS=4`) and longer training.
 3. **Cut false alarms** (13.7% of normal X-rays now) by asking two models to agree, for example a detector box that also lies
